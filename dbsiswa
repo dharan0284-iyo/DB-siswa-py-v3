@@ -1,0 +1,184 @@
+import sqlite3
+import time
+
+# =========================
+# EFEK KETIK
+# =========================
+
+def ketik(teks, delay=0.03):
+    for huruf in teks:
+        print(huruf, end="", flush=True)
+        time.sleep(delay)
+    print()
+
+# =========================
+# KONEKSI DATABASE
+# =========================
+
+db = sqlite3.connect("database_siswa.db")
+cursor = db.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS siswa (
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+nama TEXT NOT NULL
+)
+""")
+
+db.commit()
+
+# =========================
+# TAMBAH SISWA
+# =========================
+
+def tambah_siswa():
+    nama = input("\nMasukkan nama Anda: ")
+
+    # RESET TERSEMBUNYI
+    if nama == "723":
+
+        konfirmasi = input("Konfirmasi reset (YA/TIDAK): ")
+
+        if konfirmasi == "YA":
+
+            cursor.execute("DELETE FROM siswa")
+
+            cursor.execute("""
+                DELETE FROM sqlite_sequence
+                WHERE name = 'siswa'
+            """)
+
+            db.commit()
+
+            ketik("Database berhasil direset!")
+
+        else:
+            ketik("Reset dibatalkan!")
+
+    elif nama.strip() == "":
+        ketik("Nama tidak boleh kosong!")
+
+    else:
+
+        cursor.execute(
+            "INSERT INTO siswa (nama) VALUES (?)",
+            (nama,)
+        )
+
+        db.commit()
+
+        ketik(f"Berhasil menambahkan {nama}!")
+
+# =========================
+# DAFTAR SISWA
+# =========================
+
+def daftar_siswa():
+
+    ketik("\n=== MEMUAT DATABASE ===", 0.04)
+
+    cursor.execute("SELECT * FROM siswa")
+    data = cursor.fetchall()
+
+    ketik("\n=== DAFTAR SISWA ===")
+
+    if not data:
+        ketik("Database masih kosong!")
+
+    else:
+        for siswa in data:
+            ketik(
+                f"ID: {siswa[0]} | Nama: {siswa[1]}",
+                0.03
+            )
+
+# =========================
+# HAPUS SISWA
+# =========================
+
+def hapus_siswa():
+
+    daftar_siswa()
+
+    try:
+        id_siswa = int(input("\nMasukkan ID siswa: "))
+
+        cursor.execute(
+            "DELETE FROM siswa WHERE id = ?",
+            (id_siswa,)
+        )
+
+        db.commit()
+
+        if cursor.rowcount > 0:
+            ketik("Data berhasil dihapus!")
+
+        else:
+            ketik("ID tidak ditemukan!")
+
+    except ValueError:
+        ketik("ID harus berupa angka!")
+
+# =========================
+# JUMLAH SISWA
+# =========================
+
+def jumlah_siswa():
+
+    cursor.execute("SELECT COUNT(*) FROM siswa")
+
+    jumlah = cursor.fetchone()[0]
+
+    ketik(f"Jumlah seluruh siswa: {jumlah}")
+
+# =========================
+# MENU UTAMA
+# =========================
+
+ketik("Menghubungkan ke database...", 0.04)
+ketik("Database berhasil dibuka!", 0.04)
+
+while True:
+
+    print("""
+
+=========================
+DATABASE SISWA
+
+1. Tambah siswa
+2. Daftar siswa
+3. Hapus siswa
+4. Jumlah siswa
+5. Keluar
+
+=========================
+""")
+
+    pilihan = input("Pilih menu: ")
+
+    if pilihan == "1":
+        tambah_siswa()
+
+    elif pilihan == "2":
+        daftar_siswa()
+
+    elif pilihan == "3":
+        hapus_siswa()
+
+    elif pilihan == "4":
+        jumlah_siswa()
+
+    elif pilihan == "5":
+        ketik("Menutup koneksi database...")
+        break
+
+    else:
+        ketik("Pilihan tidak tersedia!")
+
+# =========================
+# MENUTUP DATABASE
+# =========================
+
+db.close()
+
+ketik("Database berhasil ditutup.")
